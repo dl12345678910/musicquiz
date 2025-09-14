@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Muziekquiz</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      text-align: center; 
+      background: #f0f0f0; 
+    }
+    #player { 
+      margin: 20px auto; 
+      width: 640px; 
+      height: 360px; 
+      pointer-events: none; /* voorkomt klikken in de player */
+    }
+    #info { 
+      display: none; 
+      font-size: 20px; 
+      margin-top: 10px; 
+    }
+    button { 
+      margin: 10px; 
+      padding: 10px 20px; 
+      font-size: 16px; 
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Muziekquiz</h1>
+  <div id="player"></div>
+  <div id="info"></div>
+
+  <!-- knoppen -->
+  <button id="playClip">▶️ Play 30 sec</button>
+  <button onclick="showInfo()">ℹ️ Toon titel & artiest</button>
+  <button onclick="nextSong()">⏭️ Volgend nummer</button>
+
+  <script>
+    let player;
+    let currentIndex = 0;
+    const playlistId = "PLxxxxxxxxxxxx"; // Vervang door je eigen YouTube-playlist ID
+    const songs = []; // Hier worden titels/auteurs opgeslagen
+
+    // 1. IFrame API laden
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(tag);
+
+    // 2. Player maken
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        height: '360',
+        width: '640',
+        playerVars: {
+          listType: 'playlist',
+          list: playlistId,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0
+        },
+        events: {
+          'onReady': onPlayerReady,
+          'onStateChange': onPlayerStateChange
+        }
+      });
+    }
+
+    function onPlayerReady() {
+      // wacht tot gebruiker op Play-knop klikt
+      document.getElementById("playClip").addEventListener("click", () => {
+        playClip();
+      });
+    }
+
+    function playClip() {
+      document.getElementById("info").style.display = "none";
+      player.playVideo();
+      setTimeout(() => {
+        player.pauseVideo();
+      }, 30000); // stopt na 30 seconden
+    }
+
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING && songs.length <= currentIndex) {
+        let videoData = player.getVideoData();
+        songs.push({
+          title: videoData.title,
+          author: videoData.author
+        });
+      }
+    }
+
+    function showInfo() {
+      const infoBox = document.getElementById("info");
+      let song = songs[currentIndex];
+      if (song) {
+        infoBox.innerText = `${song.title} — ${song.author}`;
+        infoBox.style.display = "block";
+      }
+    }
+
+    function nextSong() {
+      currentIndex++;
+      player.nextVideo();
+      setTimeout(() => playClip(), 1000);
+    }
+  </script>
+</body>
+</html>
